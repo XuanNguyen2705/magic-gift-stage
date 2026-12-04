@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sân khấu ảo THE WAAN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: công cụ dựng cảnh của designer LED, tối như hội trường, chữ ít
+   IDEA: một sân khấu mô hình (maquette) xoay được trong tay
+   PICTURE: cảnh 3D chiếm trọn màn, bảng điều khiển gọn ở dưới
+   COLOUR and TYPE: nền đen club, nhấn vàng champagne của Dear Jolie; Cormorant cho tên, Inter cho điều khiển
+   LAYOUT: canvas toàn màn; thanh nút dưới; bảng thông số trượt ra từ phải (dưới đáy trên điện thoại) */
+:root{color-scheme:dark;--bg:#07070a;--ink:#ece7df;--mut:#9a948c;--gold:#d8b779;--panel:rgba(16,15,19,.92);--line:rgba(236,231,223,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;display:grid;place-items:center;background:#000}
+#cv{display:block;touch-action:none}
+#ov{position:absolute;pointer-events:none;opacity:0;display:none}
+#top{position:fixed;left:14px;top:12px;right:14px;display:flex;gap:10px;align-items:baseline;pointer-events:none;flex-wrap:wrap}
+#top h1{font:600 26px/1.05 'Cormorant Garamond',serif;margin:0;color:var(--gold)}
+#top span{color:var(--mut);font-size:13px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;background:linear-gradient(transparent,rgba(0,0,0,.85) 35%);scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+.g{display:flex;gap:6px;flex:none;align-items:center;padding-right:8px;border-right:1px solid var(--line)}
+.g:last-child{border:0}
+.g b{font-size:12px;color:var(--mut);font-weight:400;white-space:nowrap}
+button,label.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;white-space:nowrap;cursor:pointer}
+button.on{background:var(--gold);color:#16130d;border-color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=range]{width:110px;accent-color:var(--gold)}
+#side{position:fixed;top:56px;right:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100% - 150px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:none}
+#side.open{display:block}
+#side h2{font:600 22px/1.1 'Cormorant Garamond',serif;color:var(--gold);margin:0 0 6px}
+#side h3{font-size:13px;margin:14px 0 6px;color:var(--mut);font-weight:600}
+#side p{margin:4px 0;font-size:13px;color:var(--mut)}
+.row{display:grid;grid-template-columns:1fr 74px 74px;gap:6px;align-items:center;margin:4px 0;font-size:13px}
+.row input{width:100%;font:16px Inter;background:#000;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+.hl{font-size:13px;margin:8px 0;padding:10px;border-radius:10px;background:rgba(216,183,121,.1);border:1px solid rgba(216,183,121,.35)}
+.hl strong{color:var(--gold)}
+ul{margin:4px 0;padding-left:18px;font-size:13px;color:var(--mut)}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mut);font-size:14px}
+@media(max-width:600px){#side{top:auto;bottom:76px;right:8px;left:8px;width:auto;max-height:52%}#top h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv"></canvas><img id="ov" src="anh.jpg" alt=""></div>
+<div id="msg">Đang tải sân khấu…</div>
+<div id="top"><h1>THE WAAN · sân khấu ảo</h1><span>Dear Jolie 13.12 — kéo để xoay, chụm 2 ngón để zoom</span></div>
+
+<div id="side">
+  <h2>Kích thước LED</h2>
+  <p>Đơn vị mét. Số liệu ước lượng từ ảnh hội trường; khi có bản vẽ thật thì sửa ở đây (máy nhớ lại).</p>
+  <div class="hl" id="ratio"></div>
+  <h3>Màn</h3>
+  <div class="row" style="color:var(--mut)"><span></span><span>Rộng</span><span>Cao</span></div>
+  <div id="dims"></div>
+  <button id="reset" style="margin-top:8px;min-height:36px">Về số ước lượng</button>
+  <h3>Đã đặt trên sân khấu</h3>
+  <ul><li>LED giữa DJ + 6 màn vách, mỗi bên 3 màn chung 1 mặt tường (VT1–3, VP1–3)</li><li>Đèn chùm: 5 vòng, mỗi vòng 3 mặt ngoài / dưới / trong (15 dải 128 px)</li><li>Sao 8 cánh trên trần</li></ul>
+  <p>* Map ghi 2 màn "VT 1": tạm coi màn xanh sát DJ là VT1, màn hồng là VT2.</p>
+  <h3>Chưa rõ vị trí (chưa dựng)</h3>
+  <ul><li>dj1–5 (5 tấm 159×440)</li><li>u 1280×427 + dải tím 38 ô</li><li>logo 1280×638</li><li>cụm cam: thanh dọc 118×651</li><li>cụm tím 14 ô 183×114</li></ul>
+</div>
+
+<div id="bar">
+  <div class="g"><b>Góc nhìn</b>
+    <button data-cam="anh">Như ảnh thật</button><button data-cam="kg">Khán giả</button><button data-cam="sk">Từ sân khấu</button><button data-cam="bq">Bao quát</button><button data-cam="mb">Mặt bằng</button>
+  </div>
+  <div class="g"><b>Nội dung</b>
+    <button data-tex="map.jpg">Lưới map</button><button data-tex="vach_gen.jpg" class="on">KV hồng + vách</button><button data-tex="vach_f3.jpg">F3 Magic Cushion</button>
+    <label class="btn" style="display:grid;place-items:center">Nạp file map…<input id="file" type="file" accept="image/*,video/*" hidden></label>
+  </div>
+  <div class="g"><b>Ảnh thật</b><button id="ovb">Chồng ảnh</button><input id="ovo" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Độ mờ ảnh thật"></div>
+  <div class="g"><button id="sideb">Kích thước</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const MW = 12000, MH = 6750, PPM = 483;
+const KHE = 1.0;   // 05/12 user: khe nhỏ giữa 2 màn 'gần nhau' (m); khe lớn = 2 x KHE            // map gốc; mật độ dải đèn chùm (px/m) suy từ ảnh
+const DEF = {                                        // kích thước ước lượng (m)
+  DJ:  {w: 7.2, h: 5.25, name: 'DJ (giữa)'},
+  W1:  {w: 5.2, h: 2.93, name: 'VT1 / VP1 (sát LED giữa)'},
+  W2:  {w: 5.2, h: 2.93, name: 'VT2 / VP2'},
+  W3:  {w: 5.2, h: 2.93, name: 'VT3 / VP3 (sau cột đỏ)'}
+};
+let D; try { D = JSON.parse(localStorage.getItem('waan_dims2')) } catch (e) {}
+if (!D || !D.DJ) D = JSON.parse(JSON.stringify(DEF));
+const save = () => { try { localStorage.setItem('waan_dims2', JSON.stringify(D)) } catch (e) {} };
+
+const cv = document.getElementById('cv'), ov = document.getElementById('ov');
+const R = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.outputEncoding = THREE.sRGBEncoding;
+const S = new THREE.Scene(); S.background = new THREE.Color(0x050507); S.fog = new THREE.Fog(0x050507, 34, 80);
+const C = new THREE.PerspectiveCamera(55.3, 1, 0.1, 200);
+const O = new THREE.OrbitControls(C, cv); O.enableDamping = true; O.dampingFactor = 0.08;
+S.add(new THREE.HemisphereLight(0x8890a8, 0x201814, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.35); key.position.set(4, 12, 14); S.add(key);
+
+// ---- texture nội dung (theo đúng khổ map)
+const TL = new THREE.TextureLoader();
+let TEX = null; const mats = [];
+function setTex(t) {
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = R.capabilities.getMaxAnisotropy(); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  if (TEX && TEX !== t) TEX.dispose();
+  TEX = t; mats.forEach(m => { m.map = t; m.needsUpdate = true });
+}
+const ledMat = () => { const m = new THREE.MeshBasicMaterial({map: TEX, side: THREE.DoubleSide}); mats.push(m); return m };
+const U = x => x / MW, V = y => 1 - y / MH;
+
+// mặt phẳng LED lấy ô [x,y,w,h] của map, kéo vào kích thước thật w×h (m)
+function screen(r, w, h) {
+  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
+  const [x, y, rw, rh] = r;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, U(x + uv.getX(i) * rw), V(y + (1 - uv.getY(i)) * rh));
+  const m = new THREE.Mesh(g, ledMat());
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w + .12, h + .12, .12), new THREE.MeshStandardMaterial({color: 0x111114, roughness: .8}));
+  f.position.z = -.07; m.add(f); return m;
+}
+
+// ---- phòng
+const dark = c => new THREE.MeshStandardMaterial({color: c, roughness: .92});
+function box(w, h, d, c, x, y, z) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), dark(c)); b.position.set(x, y, z); S.add(b); return b }
+// vỏ phòng chỉ vẽ mặt trong: nhìn từ ngoài (Bao quát) vẫn thấy bên trong
+const shell = new THREE.Mesh(new THREE.BoxGeometry(14, 15.2, 26), [0x15110f, 0x15110f, 0x08080a, 0x1a1512, 0x0d0d10, 0x0d0d10].map(c => new THREE.MeshStandardMaterial({color: c, roughness: .92, side: THREE.BackSide})));
+shell.position.set(0, 7.55, 12.6);   // 05/12 user: nâng trần lên ~15 m S.add(shell);
+box(10, .55, 3.2, 0x3a2016, 0, .27, 1.6);              // bục sân khấu + dãy sofa
+box(10, .9, .5, 0x8a3e22, 0, 1.0, .6); box(8.4, .9, .5, 0x8a3e22, 0, .7, 2.6);
+// ghế khán giả
+const chair = new THREE.InstancedMesh(new THREE.BoxGeometry(.42, 1, .42), dark(0x1d1714), 160); let ci = 0;
+for (let r = 0; r < 10; r++) for (let c = 0; c < 16; c++) { const o = new THREE.Object3D(); o.position.set(-5.4 + c * .72 + (c > 7 ? .7 : 0), .5, 6 + r * 1.1); o.updateMatrix(); chair.setMatrixAt(ci++, o.matrix) }
+S.add(chair);
+// người 1,7 m để canh tỉ lệ
+const man = new THREE.Mesh(new THREE.CapsuleGeometry(.2, 1.3, 4, 8), new THREE.MeshStandardMaterial({color: 0xd8b779, roughness: .5}));
+man.position.set(1.2, .55 + .85, 1.8); S.add(man);
+// khung đỏ chữ X + 2 cột đỏ (trang trí, chưa map)
+const red = new THREE.MeshBasicMaterial({color: 0xd01818});
+const xs = new THREE.Shape(); xs.moveTo(-5.75, .45); xs.lineTo(0, 0); xs.lineTo(5.75, .45); xs.lineTo(5.75, -.45); xs.lineTo(0, 0); xs.lineTo(-5.75, -.45); xs.closePath();
+const xm = new THREE.Mesh(new THREE.ShapeGeometry(xs), red); xm.scale.set(3.66 / 5.75, 1, 1); xm.position.set(0, 7.1, 9.0);   // 05/12 user: bỏ khung chữ X đỏ (không add vào cảnh)
+[-1, 1].forEach(s => {
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(20.5, 13), dark(0x0e0d10)); wall.position.set(s * 3.8, 8.5, 10.25); wall.rotation.y = -s * Math.PI / 2; S.add(wall);   // vách treo LED (1 mặt, nhìn từ ngoài vẫn xuyên)
+  const col = new THREE.Mesh(new THREE.PlaneGeometry(.45, 5.2), red); col.position.set(s * 3.6, 4.9, s < 0 ? 5.3 + KHE : 10.5 + 2 * KHE); col.rotation.y = -s * Math.PI / 2; S.add(col);   // cột đỏ THE WANN giữa khe lớn
+});
+
+// ---- 7 màn (ô map đo từ mapLED.png 12000×6750)
+const M = {VT3: [480, 320, 1367, 769], VT2: [2280, 320, 1367, 769], VT1: [3900, 320, 1367, 769], DJ: [5460, 320, 1367, 769], VP1: [7061, 320, 1367, 769], VP2: [8800, 320, 1367, 769], VP3: [10501, 320, 1367, 769]};
+const G = new THREE.Group(); S.add(G);
+// vị trí màn vách: tâm (x, z), góc quay a (độ, 0 = nhìn thẳng ra khán giả), mép dưới b (m)
+// 05/12 user: 3 màn mỗi bên CHUNG 1 mặt phẳng tường; tường = mép LED giữa (hội trường rộng ~7.3 m). Đo lại từ ảnh: màn vách ~16:9, cao ~3.2 m, đáy ~2.3 m; cột đỏ chữ THE WANN chen giữa màn 2 và 3. Kích thước vẫn là ước lượng từ 1 ảnh.
+const WX = 3.66, WB = 2.3;
+const WBL = WB;   // 05/12 user: 2 vách LED cao như nhau
+// 05/12 user: vách TRÁI = VT1 sát LED giữa, khe, rồi VT2 + VT3 sát nhau; vách PHẢI = VP1 + VP2 sát nhau, khe, rồi VP3
+// 05/12 user: các màn 'liền nhau' thật ra vẫn cách nhau (khe ~0.5 m, đo trên ảnh); khe lớn có cột đỏ ~1.8 m bên phải, ~2.5 m bên trái
+// 05/12 user (lần 2): 2 màn 'gần nhau' cách xa hơn; khe lớn = GẤP ĐÔI khe nhỏ -> khe nhỏ G, khe lớn 2G
+const LAY = {W1: {x: WX, z: 0.1, zL: 0.1, a: 90, b: WB, bL: WBL}, W2: {x: WX, z: 5.3 + KHE, zL: 5.3 + 2 * KHE, a: 90, b: WB, bL: WBL}, W3: {x: WX, z: 10.5 + 3 * KHE, zL: 10.5 + 3 * KHE, a: 90, b: WB, bL: WBL}};   // z = mép phía sân khấu
+function build() {
+  G.children.slice().forEach(c => G.remove(c));
+  mats.length = 0; mats.push(...FIXED);
+  const dj = screen(M.DJ, D.DJ.w, D.DJ.h); dj.position.set(0, 1.6 + D.DJ.h / 2, 0); G.add(dj);
+  const SLOT = {W1: ['VT1', 'VP1'], W2: ['VT2', 'VP2'], W3: ['VT3', 'VP3']};
+  [-1, 1].forEach(s => Object.keys(SLOT).forEach(k => {
+    const L = LAY[k], m = screen(M[SLOT[k][s < 0 ? 0 : 1]], D[k].w, D[k].h);
+    m.position.set(s * L.x, (s < 0 && L.bL != null ? L.bL : L.b) + D[k].h / 2, (s < 0 && L.zL != null ? L.zL : L.z) + D[k].w / 2); m.rotation.y = -s * L.a * Math.PI / 180; G.add(m);
+  }));
+  G.add(rings); G.add(sun);
+  if (TEX) setTex(TEX);
+  const r = D.DJ.w / D.DJ.h;
+  document.getElementById('ratio').innerHTML =
+    `LED giữa thật <strong>${r.toFixed(2)} : 1</strong> — ô map 1366×768 là <strong>1.78 : 1</strong>.<br>` +
+    `Thiết kế LED giữa ở khổ <strong>${Math.round(768 * r)}×768</strong> (hoặc <strong>1366×${Math.round(1366 / r)}</strong>), xong ép giãn vào ô 1366×768 của map; ra sân khấu sẽ giãn ngược về đúng.<br>` +
+    `6 màn vách thật <strong>${(D.W1.w / D.W1.h).toFixed(2)} : 1</strong> — gần đúng ô map, giữ nguyên 1366×768.`;
+}
+
+// ---- đèn chùm: 5 VÒNG, mỗi vòng 3 mặt NGOÀI / DƯỚI / TRONG (05/12 user). 15 dải cao 128 px trong map, 3 dải liền nhau = 1 vòng
+//  (vòng 4 có nhãn N/D/T sẵn trong map; vòng khác: dải dài nhất = ngoài, dải ngắn nhất = trong). Bán kính = dài / 2π / PPM
+const RING = [   // [y tâm dải (local), ngoài [x,y,dài], dưới, trong]
+  [7.15, [1799, 2961, 9857], [1799, 2764, 9217], [1799, 3137, 7602]],
+  [6.20, [2540, 3261, 8191], [2451, 3734, 7121], [2501, 3499, 7041]],
+  [5.70, [3056, 4095, 5889], [3655, 4584, 5121], [4248, 4319, 4097]],
+  [4.97, [4530, 4823, 3969], [4459, 5035, 3202], [4413, 5244, 3201]],
+  [4.35, [4970, 5498, 2049], [5354, 5872, 1281], [5375, 5690, 1217]]];
+const rings = new THREE.Group(); rings.position.set(0, 3.5, 4);   // 05/12 user: nâng đèn chùm lên hẳn, đáy cao hơn mép trên LED giữa -> không che LED giữa
+const BH = 128 / PPM;
+function band(r, [x, ry, L], side) {   // mặt đứng (ngoài / trong)
+  const g = new THREE.CylinderGeometry(r, r, BH, 160, 1, true), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, U(x + uv.getX(i) * L), V(ry + (1 - uv.getY(i)) * 128));
+  const mt = ledMat(); mt.side = side; const m = new THREE.Mesh(g, mt); m.rotation.y = Math.PI; return m;
+}
+function bottom(ri, ro, [x, ry, L]) {  // mặt dưới: vành khuyên úp xuống, u theo vòng, v từ trong ra ngoài
+  const g = new THREE.RingGeometry(ri, ro, 160, 1), pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i), py = pos.getY(i), a = (Math.atan2(py, px) / (2 * Math.PI) + 1) % 1, t = (Math.hypot(px, py) - ri) / (ro - ri);
+    uv.setXY(i, U(x + a * L), V(ry + (1 - t) * 128));
+  }
+  const m = new THREE.Mesh(g, ledMat()); m.rotation.x = Math.PI / 2; return m;
+}
+RING.forEach(([y, N, D, T]) => {
+  const ro = N[2] / (2 * Math.PI * PPM), ri = T[2] / (2 * Math.PI * PPM);
+  const o = band(ro, N, THREE.FrontSide); o.position.y = y; rings.add(o);
+  const n = band(ri, T, THREE.BackSide); n.position.y = y; rings.add(n);
+  const d = bottom(ri, ro, D); d.position.y = y - BH / 2; rings.add(d);
+  const top = new THREE.Mesh(new THREE.RingGeometry(ri, ro, 96, 1), dark(0x141418)); top.rotation.x = -Math.PI / 2; top.position.y = y + BH / 2; rings.add(top);   // mặt trên: giàn tối
+});
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 4.4, 6), dark(0x222226)); rod.position.y = 9.4; rings.add(rod);
+
+// ---- sao 8 cánh trên trần (vùng map 4206,1323 755×730), cánh dài 297 px, rộng 65 px
+const sun = new THREE.Group(); sun.position.set(0, 14.85, 9.3);
+{
+  const cx = 4206 + 755 / 2, cy = 1323 + 730 / 2, sc = 3.1 / 377, r0 = 80, r1 = 377, hw = 33;
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+    const P = [[r0, -hw], [r1, -hw], [r1, hw], [r0, hw]].map(([r, t]) => [cx + ca * r - sa * t, cy + sa * r + ca * t]);
+    const pos = [], uvs = [];
+    P.forEach(([mx, my]) => { pos.push((mx - cx) * sc, 0, (my - cy) * sc); uvs.push(U(mx), V(my)) });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
+    sun.add(new THREE.Mesh(g, ledMat()));
+  }
+  const hub = new THREE.Mesh(new THREE.CircleGeometry(r0 * sc, 32), dark(0x16161a)); hub.rotation.x = Math.PI / 2; hub.position.y = .01; sun.add(hub);
+}
+
+const FIXED = mats.slice();
+
+// ---- góc nhìn
+const CAMS = {anh: [[0, 1.6, 21.2], [0, 6.96, 0], 55.3], kg: [[0, 1.6, 13], [0, 4.6, 0], 60], sk: [[0, 2.2, 2.2], [0, 6, 20], 70], bq: [[0, 18, 33], [0, 4, 6], 50], mb: [[0, 32, 11.5], [0, 0, 11], 50]};
+function cam(k) {
+  const [p, t, f] = CAMS[k]; C.position.set(...p); O.target.set(...t); C.fov = f; C.updateProjectionMatrix(); O.update();
+  document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === k));
+}
+
+// ---- khung hình; khi chồng ảnh thật thì canvas về 4:3 cho trùng ảnh
+let OV = false;
+function size() {
+  let w = innerWidth, h = innerHeight;
+  if (OV) { if (w / h > 4 / 3) w = h * 4 / 3; else h = w * 3 / 4; ov.style.width = w + 'px'; ov.style.height = h + 'px' }
+  R.setSize(w, h); C.aspect = w / h; C.updateProjectionMatrix();
+}
+addEventListener('resize', size);
+
+// ---- giao diện
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => cam(b.dataset.cam));
+const texBtns = document.querySelectorAll('[data-tex]');
+const pick = el => texBtns.forEach(b => b.classList.toggle('on', b === el));
+texBtns.forEach(b => b.onclick = () => { pick(b); TL.load(b.dataset.tex, setTex) });
+let vid = null;
+document.getElementById('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return; pick(null);
+  const url = URL.createObjectURL(f);
+  if (vid) { vid.pause(); vid = null }
+  if (f.type.startsWith('video')) {
+    vid = document.createElement('video'); Object.assign(vid, {src: url, loop: true, muted: true, playsInline: true}); vid.play().catch(() => {});
+    setTex(new THREE.VideoTexture(vid));
+  } else TL.load(url, setTex);
+};
+const ovb = document.getElementById('ovb'), ovo = document.getElementById('ovo');
+ovb.onclick = () => { OV = !OV; ovb.classList.toggle('on', OV); ov.style.display = OV ? 'block' : 'none'; ov.style.opacity = ovo.value; if (OV) cam('anh'); size() };
+ovo.oninput = () => ov.style.opacity = ovo.value;
+const side = document.getElementById('side'), sideb = document.getElementById('sideb');
+sideb.onclick = () => { side.classList.toggle('open'); sideb.classList.toggle('on', side.classList.contains('open')) };
+function dims() {
+  document.getElementById('dims').innerHTML = Object.keys(D).map(k =>
+    `<div class="row"><span>${DEF[k].name}</span><input type="number" step="0.1" min="0.5" data-k="${k}" data-f="w" value="${D[k].w}" aria-label="${DEF[k].name} rộng"><input type="number" step="0.1" min="0.5" data-k="${k}" data-f="h" value="${D[k].h}" aria-label="${DEF[k].name} cao"></div>`).join('');
+  document.querySelectorAll('#dims input').forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (v > 0) { D[i.dataset.k][i.dataset.f] = v; save(); build() } });
+}
+document.getElementById('reset').onclick = () => { D = JSON.parse(JSON.stringify(DEF)); save(); dims(); build() };
+
+TL.load('vach_gen.jpg', t => { setTex(t); document.getElementById('msg').remove() });   // 05/12: mở sẵn bản KV hồng + vách
+dims(); build(); size(); cam('anh');
+window.__T = {D, LAY, build, cam, CAMS, C, O, S};
+(function loop() { requestAnimationFrame(loop); O.update(); R.render(S, C) })();
+}
+</script>
+</body>
+</html>
